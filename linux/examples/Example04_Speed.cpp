@@ -25,7 +25,7 @@ static const unsigned long RUN_MONITOR_MS = 5000UL;
 
 #define STOP_MODE_COAST          1
 #define STOP_MODE_DYNAMIC_BRAKE  2
-static const uint8_t STOP_MODE = STOP_MODE_COAST;
+static const uint8_t STOP_MODE = STOP_MODE_DYNAMIC_BRAKE;
 
 static PosixSerialTransport serial(PORT_NAME, WOODRIVE_BAUDRATE);
 static StdClock wooClock;
@@ -34,6 +34,21 @@ static WooDrive drive(serial, wooClock);
 static void sleepMs(unsigned long ms)
 {
     std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+}
+
+static bool commandMotion(float target, uint8_t direction)
+{
+    uint8_t runMode = 0;
+    if (!drive.getRunMode(TARGET_ID, runMode)) return false;
+    if ((runMode & 0xF0) != 0x10) {
+        return drive.setMotorMotionAll(TARGET_ID, ACCEL_TIME_MS, DECEL_TIME_MS,
+                                       MOTION_MODE, SUB_TARGET, target, direction);
+    }
+    if (!drive.setRunMode(TARGET_ID, 0x10)) return false;
+    sleepMs(50);
+    return drive.setMotorMotionAll(TARGET_ID, ACCEL_TIME_MS, DECEL_TIME_MS,
+                                   MOTION_MODE, SUB_TARGET, target, direction) &&
+           drive.setRunMode(TARGET_ID, 0x11);
 }
 
 static void printLine()
@@ -121,13 +136,7 @@ static bool setRunReady()
 
 static bool commandSpeedZero()
 {
-    bool ok = drive.setMotorMotionAll(TARGET_ID,
-                                      ACCEL_TIME_MS,
-                                      DECEL_TIME_MS,
-                                      MOTION_MODE,
-                                      SUB_TARGET,
-                                      MAIN_TARGET_RPM,
-                                      DIR_ZERO);
+    bool ok = commandMotion(0.0f, DIR_ZERO);
 
     printStep("setMotorMotionAll(zero)", ok);
     return ok;
@@ -219,13 +228,7 @@ static bool monitorStatus(unsigned long durationMs)
 
 static bool runSpeed(float speedTarget, uint8_t direction)
 {
-    bool ok = drive.setMotorMotionAll(TARGET_ID,
-                                      ACCEL_TIME_MS,
-                                      DECEL_TIME_MS,
-                                      MOTION_MODE,
-                                      SUB_TARGET,
-                                      speedTarget,
-                                      direction);
+    bool ok = commandMotion(speedTarget, direction);
 
     if (direction == DIR_ZERO) {
         printStep("setMotorMotionAll(zero)", ok);

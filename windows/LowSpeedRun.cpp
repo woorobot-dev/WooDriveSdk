@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <iomanip>
 #include <iostream>
+#include <string>
 #include <thread>
 
 namespace {
@@ -14,7 +15,6 @@ constexpr uint8_t kMotionMode = 116;
 constexpr float kSubTarget = 10.0f;
 constexpr float kTargetRpm = 20.0f;
 constexpr uint8_t kStopDirection = 0;
-constexpr uint8_t kPositiveDirection = 1;
 
 void sleepMs(unsigned ms)
 {
@@ -23,8 +23,17 @@ void sleepMs(unsigned ms)
 
 bool command(WooDrive& drive, float rpm, uint8_t direction)
 {
+    uint8_t runMode = 0;
+    if (!drive.getRunMode(kTargetId, runMode)) return false;
+    if ((runMode & 0xF0) != 0x10) {
+        return drive.setMotorMotionAll(kTargetId, kAccelMs, kDecelMs,
+                                       kMotionMode, kSubTarget, rpm, direction);
+    }
+    if (!drive.setRunMode(kTargetId, 0x10)) return false;
+    sleepMs(50);
     return drive.setMotorMotionAll(kTargetId, kAccelMs, kDecelMs,
-                                   kMotionMode, kSubTarget, rpm, direction);
+                                   kMotionMode, kSubTarget, rpm, direction) &&
+           drive.setRunMode(kTargetId, 0x11);
 }
 
 void safeStop(WooDrive& drive)
@@ -33,12 +42,19 @@ void safeStop(WooDrive& drive)
     sleepMs(300);
     drive.setMotorEnable(kTargetId, 0);
     sleepMs(100);
-    drive.setMotorBrake(kTargetId, 1);
+    drive.setMotorBrake(kTargetId, 0);
 }
 }
 
-int main()
+int main(int argc, char** argv)
 {
+    const uint8_t runDirection = argc > 1
+        ? static_cast<uint8_t>(std::stoi(argv[1])) : 1;
+    if (runDirection != 1 && runDirection != 2) {
+        std::cerr << "FAIL: direction must be 1 (positive) or 2 (negative)\n";
+        return 1;
+    }
+
     WindowsSerialTransport serial("COM7", 9600);
     if (!serial.isOpen()) {
         std::cerr << "FAIL: cannot open COM7\n";
@@ -61,6 +77,14 @@ int main()
         return 3;
     }
 
+    float positionBefore = 0.0f;
+    int64_t pulseBefore = 0;
+    if (!drive.getPositionNow(kTargetId, positionBefore) ||
+        !drive.getMotorPulseCountNow(kTargetId, pulseBefore)) {
+        std::cerr << "FAIL: pre-run position feedback\n";
+        return 3;
+    }
+
     if (!drive.setMotorBrake(kTargetId, 1) ||
         !drive.setMotorEnable(kTargetId, 1)) {
         std::cerr << "FAIL: motor enable\n";
@@ -68,7 +92,7 @@ int main()
         return 4;
     }
 
-    if (!command(drive, kTargetRpm, kPositiveDirection)) {
+    if (!command(drive, kTargetRpm, runDirection)) {
         std::cerr << "FAIL: speed command\n";
         safeStop(drive);
         return 5;
@@ -95,6 +119,22 @@ int main()
     }
 
     safeStop(drive);
-    std::cout << "STOP: speed zero, motor disabled\n";
+    float positionAfter = 0.0f;
+    int64_t pulseAfter = 0;
+    if (!drive.getPositionNow(kTargetId, positionAfter) ||
+        !drive.getMotorPulseCountNow(kTargetId, pulseAfter)) {
+        healthy = false;
+    }
+    uint8_t enabled = 0xFF;
+    uint8_t brake = 0xFF;
+    const bool stoppedState = drive.getMotorEnable(kTargetId, enabled) &&
+                              drive.getMotorBrake(kTargetId, brake) &&
+                              enabled == 0 && brake == 0;
+    std::cout << "STOP: speed zero, motor disabled, dynamic brake"
+              << " (enable=" << static_cast<unsigned>(enabled)
+              << ", brake=" << static_cast<unsigned>(brake) << ")\n";
+    std::cout << "FEEDBACK: position " << positionBefore << " -> " << positionAfter
+              << " deg, pulse " << pulseBefore << " -> " << pulseAfter << "\n";
+    if (!stoppedState) healthy = false;
     return healthy ? 0 : 6;
 }

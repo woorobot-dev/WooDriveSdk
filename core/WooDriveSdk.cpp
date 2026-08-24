@@ -25,8 +25,32 @@ void wooSleep1Ms()
 }  // namespace
 
 WooDrive::WooDrive(ITransport& transport, IClock& clock)
-    : _transport(transport), _clock(clock), _timeoutMs(1000)
+    : _transport(transport), _clock(clock), _timeoutMs(1000),
+      _faultIds{0}, _faultHead(0), _faultCount(0)
 {
+}
+
+void WooDrive::queueFault(uint8_t id)
+{
+    for (uint8_t i = 0; i < _faultCount; ++i) {
+        if (_faultIds[(_faultHead + i) % FAULT_QUEUE_SIZE] == id) return;
+    }
+    if (_faultCount == FAULT_QUEUE_SIZE) {
+        _faultHead = static_cast<uint8_t>((_faultHead + 1) % FAULT_QUEUE_SIZE);
+        --_faultCount;
+    }
+    const uint8_t tail = static_cast<uint8_t>((_faultHead + _faultCount) % FAULT_QUEUE_SIZE);
+    _faultIds[tail] = id;
+    ++_faultCount;
+}
+
+bool WooDrive::pollFaultResponse(uint8_t& outControllerId)
+{
+    if (_faultCount == 0) return false;
+    outControllerId = _faultIds[_faultHead];
+    _faultHead = static_cast<uint8_t>((_faultHead + 1) % FAULT_QUEUE_SIZE);
+    --_faultCount;
+    return true;
 }
 
 void WooDrive::setTimeout(uint32_t timeoutMs) { _timeoutMs = timeoutMs; }
@@ -224,9 +248,14 @@ bool WooDrive::sendAndReceive(const Packet& pkt, ResponseFrame& rsp)
             continue;
         }
 
-        if (tmp.dir == DIR_RSP ||
-            tmp.dir == DIR_FAULT_RSP ||
-            tmp.dir == DIR_FAULT_RSP_LEGACY) {
+        const bool dataResponse = tmp.dir == DIR_RSP ||
+                                  tmp.dir == DIR_FAULT_RSP ||
+                                  tmp.dir == DIR_FAULT_RSP_LEGACY;
+        if (dataResponse && tmp.id == pkt.buf[3] && tmp.cmd == pkt.buf[5]) {
+            if ((tmp.dir == DIR_FAULT_RSP || tmp.dir == DIR_FAULT_RSP_LEGACY) &&
+                tmp.cmd != Address::FAULT) {
+                queueFault(tmp.id);
+            }
             rsp = tmp;
             return true;
         }
@@ -2736,6 +2765,12 @@ static bool woo_posix_setup_serial(int fd, int baudrate)
         if (cfsetispeed(&tty, spd) != 0) return false;
         if (cfsetospeed(&tty, spd) != 0) return false;
         if (tcsetattr(fd, TCSANOW, &tty) != 0) return false;
+#if defined(TIOCMBIC) && defined(TIOCM_DTR) && defined(TIOCM_RTS)
+        // Match the Windows transport: WooDrive's USB-RS485 adapter does not
+        // use modem-control handshaking, so leave DTR and RTS deasserted.
+        int modemBits = TIOCM_DTR | TIOCM_RTS;
+        (void)ioctl(fd, TIOCMBIC, &modemBits);
+#endif
         tcflush(fd, TCIOFLUSH);
         return true;
     }

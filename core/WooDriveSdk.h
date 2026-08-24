@@ -105,6 +105,11 @@ public:
     void setTimeout(uint32_t timeoutMs);
     uint32_t timeout() const;
 
+    // A Fault RSP still carries the requested GET data. The GET method returns
+    // that data normally while this queue reports which controller asserted
+    // the fault direction. Repeated responses from one ID are coalesced.
+    bool pollFaultResponse(uint8_t& outControllerId);
+
     // BOARD CONFIG
     // value must be one of ResetCommand's action codes (0x01/0x02/0xAB).
     bool setReset(uint8_t id, uint8_t value);
@@ -483,10 +488,15 @@ private:
     ITransport& _transport;
     IClock& _clock;
     uint32_t _timeoutMs;
+    static constexpr uint8_t FAULT_QUEUE_SIZE = 8;
+    uint8_t _faultIds[FAULT_QUEUE_SIZE];
+    uint8_t _faultHead;
+    uint8_t _faultCount;
 
     bool sendOnly(const WooProtocol::Packet& pkt);
     bool sendAndReceive(const WooProtocol::Packet& pkt, WooProtocol::ResponseFrame& rsp);
     bool readFrame(WooProtocol::ResponseFrame& rsp);
+    void queueFault(uint8_t id);
     bool checkRsp(const WooProtocol::ResponseFrame& rsp, uint8_t id, uint8_t addr, uint8_t minLen) const;
 
     static bool makeGetU8(WooProtocol::Packet& pkt, uint8_t id, uint8_t addr);

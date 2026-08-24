@@ -111,7 +111,8 @@ public:
             [this](const std::shared_ptr<std_srvs::srv::SetBool::Request> request,
                    std::shared_ptr<std_srvs::srv::SetBool::Response> response) {
                 std::lock_guard<std::mutex> lock(serialMutex_);
-                const bool ok = drive_.setMotorBrake(targetId_, request->data ? 1 : 0);
+                // Service semantics: true = apply dynamic brake, false = DRIVE.
+                const bool ok = drive_.setMotorBrake(targetId_, request->data ? 0 : 1);
                 response->success = ok;
                 response->message = ok ? "brake state updated" : "WooDrive did not acknowledge";
             });
@@ -227,12 +228,22 @@ private:
             stopAndDisableLocked();
             return;
         }
+        // A robot controller commonly republishes the same velocity command
+        // as a watchdog heartbeat. Do not retrigger the motion profile unless
+        // the requested speed or direction actually changed.
+        if (enabled_ && command.direction == lastSpeedDirection_ &&
+            std::abs(command.rpm - lastSpeedRpm_) < 0.001f) {
+            return;
+        }
         if (!enableLocked() ||
-            !drive_.setMotorMotionAll(targetId_, accelMs_, decelMs_, speedMotionMode_,
-                                      subTarget_, command.rpm, command.direction)) {
+            !sendMotionLocked(accelMs_, decelMs_, speedMotionMode_, subTarget_,
+                              command.rpm, command.direction)) {
             RCLCPP_ERROR(get_logger(), "Failed to send RPM command");
             stopAndDisableLocked();
+            return;
         }
+        lastSpeedRpm_ = command.rpm;
+        lastSpeedDirection_ = command.direction;
     }
 
     // Generic passthrough to setMotorMotionAll() for the ~/motion_command
@@ -273,9 +284,9 @@ private:
         }
 
         if (!enableLocked() ||
-            !drive_.setMotorMotionAll(targetId_, request->accel_ms, request->decel_ms,
-                                      request->motion_mode, request->sub_target,
-                                      request->main_target, request->direction)) {
+            !sendMotionLocked(request->accel_ms, request->decel_ms,
+                              request->motion_mode, request->sub_target,
+                              request->main_target, request->direction)) {
             response->success = false;
             response->message = "WooDrive did not acknowledge motion command";
             stopAndDisableLocked();
@@ -382,18 +393,43 @@ private:
         return true;
     }
 
+    // With RunMode configured (0x1X), register writes only stage a profile;
+    // 0x11 is the simultaneous-start trigger. Without RunMode configuration,
+    // Direction remains the trigger and the complete motion block is enough.
+    bool sendMotionLocked(uint16_t accel, uint16_t decel, uint8_t mode,
+                          float subTarget, float mainTarget, uint8_t direction)
+    {
+        uint8_t runMode = 0;
+        if (!drive_.getRunMode(targetId_, runMode)) return false;
+        if ((runMode & 0xF0) != 0x10) {
+            return drive_.setMotorMotionAll(targetId_, accel, decel, mode,
+                                            subTarget, mainTarget, direction);
+        }
+        if (!drive_.setRunMode(targetId_, 0x10)) return false;
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        return drive_.setMotorMotionAll(targetId_, accel, decel, mode,
+                                        subTarget, mainTarget, direction) &&
+               drive_.setRunMode(targetId_, 0x11);
+    }
+
     // Returns whether the drive actually acknowledged both commands. On
     // failure enabled_ is left untouched (not forced to false) so monitor()'s
     // timeout/fault checks keep retrying the stop every cycle instead of
     // wrongly assuming the motor is already safe.
     bool stopAndDisableLocked()
     {
+        // Direction 0 is the protocol's Zero Override trigger. Apply it before
+        // removing drive output, then finish in dynamic-brake state (0).
+        const bool directionOk = drive_.setMotorDirection(targetId_, 0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
         const bool enableOk = drive_.setMotorEnable(targetId_, 0);
-        const bool brakeOk = drive_.setMotorBrake(targetId_, 1);
-        if (enableOk && brakeOk) {
+        const bool brakeOk = drive_.setMotorBrake(targetId_, 0);
+        if (directionOk && enableOk && brakeOk) {
             enabled_ = false;
+            lastSpeedRpm_ = 0.0f;
+            lastSpeedDirection_ = 0;
         }
-        return enableOk && brakeOk;
+        return directionOk && enableOk && brakeOk;
     }
 
     void monitor()
@@ -495,7 +531,7 @@ private:
         {
             std::lock_guard<std::mutex> lock(serialMutex_);
             if (!enableLocked() || !drive_.getMotorStatusAll(targetId_, start) ||
-                !drive_.setMotorMotionAll(targetId_, accel, decel, mode, rpm, magnitude, direction)) {
+                !sendMotionLocked(accel, decel, mode, rpm, magnitude, direction)) {
                 result->message = "failed to start position move";
                 stopAndDisableLocked();
                 handle->abort(result);
@@ -636,6 +672,8 @@ private:
     WooDrive drive_;
     std::mutex serialMutex_;
     bool enabled_{false};
+    float lastSpeedRpm_{0.0f};
+    uint8_t lastSpeedDirection_{0};
     rclcpp::Time lastCommand_;
     std::atomic_bool operationActive_{false};
     std::atomic_bool shuttingDown_{false};

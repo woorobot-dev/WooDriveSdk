@@ -18,7 +18,15 @@ void sleepMs(unsigned ms)
 
 bool command(WooDrive& drive, float rpm, uint8_t direction)
 {
-    return drive.setMotorMotionAll(kTargetId, 1000, 1000, 116, 10.0f, rpm, direction);
+    uint8_t runMode = 0;
+    if (!drive.getRunMode(kTargetId, runMode)) return false;
+    if ((runMode & 0xF0) != 0x10) {
+        return drive.setMotorMotionAll(kTargetId, 1000, 1000, 116, 10.0f, rpm, direction);
+    }
+    if (!drive.setRunMode(kTargetId, 0x10)) return false;
+    sleepMs(50);
+    return drive.setMotorMotionAll(kTargetId, 1000, 1000, 116, 10.0f, rpm, direction) &&
+           drive.setRunMode(kTargetId, 0x11);
 }
 
 void safeStop(WooDrive& drive)
@@ -27,7 +35,7 @@ void safeStop(WooDrive& drive)
     sleepMs(300);
     drive.setMotorEnable(kTargetId, 0);
     sleepMs(100);
-    drive.setMotorBrake(kTargetId, 1);
+    drive.setMotorBrake(kTargetId, 0);
 }
 }
 
