@@ -34,14 +34,13 @@ platform-specific transport plus examples built on top of it.
 ```
 WooDriveSdk/
 ├─ core/                          # platform-agnostic SDK — edit here first
-│   ├─ WooDriveSdk.h / .cpp        # WooDrive protocol engine + ITransport/IClock
+│   ├─ WooDriveSdk.h / .cpp        # shared by every supported platform
 │   │                              #  (embeds ArduinoTransport and the POSIX
 │   │                              #   transport behind #if defined(...))
-│   └─ WindowsSerialTransport.h / .cpp
+│   ├─ WindowsSerialTransport.h / .cpp
+│   └─ library.properties           # Arduino library metadata
 │
-├─ arduino/                       # Arduino Library Manager package.
-│   ├─ WooDriveSdk.h / .cpp        # generated copy of core/ — do not hand-edit,
-│   │                              #  run scripts/sync-arduino.sh instead
+├─ arduino/                       # Arduino examples using core/ directly
 │   └─ examples/
 │       ├─ Example01_BasicCheck/
 │       ├─ Example02_ReadStatus/
@@ -71,16 +70,24 @@ WooDriveSdk/
 │   └─ projects/                   # robot-specific applications, each its own ROS 2 package
 │       └─ amr_2wheel_robot/        # 2-wheel AMR built on woodrive_ros2 (see its README)
 │
-├─ python/                        # pybind11 bindings over core/ (in progress)
-│
-└─ scripts/                       # sync-arduino / check-arduino-sync (.sh + .ps1)
+└─ python/                        # pybind11 bindings over core/ (in progress)
 ```
 
 ---
 
 ## Arduino Usage
 
-Open the following file in Arduino IDE and upload:
+Install the `core` directory as the Arduino library `WooDriveSdk`. For example,
+copy `core` to the Arduino sketchbook as shown below:
+
+```
+<Arduino sketchbook>/libraries/WooDriveSdk/
+├─ WooDriveSdk.h
+├─ WooDriveSdk.cpp
+└─ library.properties
+```
+
+Then open the following file in Arduino IDE and upload:
 
 ```
 arduino/examples/Example01_BasicCheck/Example01_BasicCheck.ino
@@ -156,16 +163,8 @@ make
 ## Contributing to core/
 
 `core/WooDriveSdk.{h,cpp}` is the single source of truth for the protocol.
-`linux/`, `windows/` and `ros2/` all build it directly by relative path,
-so changes there apply everywhere automatically. `arduino/` is the one
-exception — the Arduino Library Manager needs a self-contained folder, so
-`arduino/WooDriveSdk.{h,cpp}` is a **generated copy** of `core/`:
-
-```bash
-# after editing core/WooDriveSdk.h or core/WooDriveSdk.cpp
-scripts/sync-arduino.sh        # (or scripts\sync-arduino.ps1 on Windows)
-scripts/check-arduino-sync.sh  # verifies arduino/ matches core/, e.g. in CI
-```
+Arduino, Linux, Windows, ROS 2, and Python all build this same implementation;
+there is no generated SDK copy to synchronize.
 
 ## Protocol compatibility
 

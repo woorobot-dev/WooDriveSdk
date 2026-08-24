@@ -1,3 +1,5 @@
+#if defined(_WIN32) && !defined(ARDUINO)
+
 #include "WindowsSerialTransport.h"
 
 #include <algorithm>
@@ -90,3 +92,5 @@ uint32_t WindowsClock::nowMs() const
 {
     return static_cast<uint32_t>(GetTickCount64() - startMs_);
 }
+
+#endif  // defined(_WIN32) && !defined(ARDUINO)
