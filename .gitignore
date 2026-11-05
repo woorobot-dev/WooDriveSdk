@@ -12,3 +12,12 @@ CMakeCache.txt
 
 # Linux example binaries (built by linux/Makefile, no extension)
 /linux/Example0[1-5]_*
+
+# playground/ tool binaries (each Makefile builds a same-named,
+# extension-less executable right next to its .cpp -- see each tool's
+# Makefile clean: target for the exact list)
+/playground/check_id/check_id
+/playground/read_status/read_status
+/playground/velocity_control/velocity_control
+/playground/jog_control/jog_control
+/playground/dual_jog_control/dual_jog_control
