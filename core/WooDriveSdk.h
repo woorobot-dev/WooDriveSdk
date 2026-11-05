@@ -124,6 +124,17 @@ public:
     bool getCommunicationMode(uint8_t id, uint8_t& outValue);
     bool setCommunicationWatchdog(uint8_t id, uint16_t value);
     bool getCommunicationWatchdog(uint8_t id, uint16_t& outValue);
+
+    // Read-only identity. Firmware version is addresses 0xF7..0xF9 (major,
+    // minor, patch); protocol version is 0xFA..0xFB (major, minor).
+    // The meaning of some registers depends on the firmware version -- most
+    // notably the Vel Curr sub-target (0x74/0x75): firmware <= 1.1.0 treats
+    // it as a legacy value (raw 1 = 0.1 rad/s^2), firmware >= 1.1.1 as the
+    // maximum acceleration (raw 1 = 0.01 rpm/s). Read this first when old and
+    // new drives can be mixed.
+    bool getFirmwareVersion(uint8_t id, uint8_t& outMajor, uint8_t& outMinor, uint8_t& outPatch);
+    bool getProtocolVersion(uint8_t id, uint8_t& outMajor, uint8_t& outMinor);
+
     bool setBps(uint8_t id, uint32_t value);
     bool getBps(uint8_t id, uint32_t& outValue);
 
@@ -288,6 +299,20 @@ public:
     // =========================================================
     // HIGH LEVEL SET
     // =========================================================
+    // subTarget meaning depends on the motion mode (value is sent x100):
+    //   0x74/0x75 (Vel Curr Abs/Inc): max ACCELERATION in rpm/s
+    //             (firmware >= 1.1.1, raw 0.01 rpm/s; NOT a current limit --
+    //             current limits are registers 0x7E/0x80/0x82). Firmware
+    //             <= 1.1.0 used a legacy unit, see getFirmwareVersion().
+    //   0x34/0x35 (Curr Volt):   max current rate of change (A/s)
+    //   0x14/0x15 (Volt Snap):   max voltage rate of change (V/s)
+    // subTarget 0 is treated by the drive as the minimum (1 raw unit).
+    //
+    // dir: 0 = DIR_ZERO, 1 = CCW (+), 2 = CW (-). In the VELOCITY modes
+    // (0x7_) dir=0 stops (target 0); in the POSITION modes (0xF_) dir=0
+    // moves to the origin 0 deg instead. setMotorMotionAllSigned(..., 0.0f)
+    // can only ever produce dir=1/magnitude 0, never dir=0 -- call
+    // setMotorMotionAll(..., 0.0f, /*dir=*/0) for the real stop.
     bool setMotorMainTargetDir(uint8_t id, float mainTarget, uint8_t dir);
     bool setMotorSubMainTargetDir(uint8_t id, float subTarget, float mainTarget, uint8_t dir);
     bool setMotorMotionAll(uint8_t id,

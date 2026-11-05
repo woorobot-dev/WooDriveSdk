@@ -429,6 +429,35 @@ bool WooDrive::getCommunicationWatchdog(uint8_t id, uint16_t& outValue)
     return true;
 }
 
+bool WooDrive::getFirmwareVersion(uint8_t id, uint8_t& outMajor, uint8_t& outMinor, uint8_t& outPatch)
+{
+    Packet pkt;
+    ResponseFrame rsp;
+    if (!makeGetU24(pkt, id, Address::FIRMWARE_VERSION) ||
+        !sendAndReceive(pkt, rsp) ||
+        !checkRsp(rsp, id, Address::FIRMWARE_VERSION, 3))
+        return false;
+
+    outMajor = rsp.data[0];
+    outMinor = rsp.data[1];
+    outPatch = rsp.data[2];
+    return true;
+}
+
+bool WooDrive::getProtocolVersion(uint8_t id, uint8_t& outMajor, uint8_t& outMinor)
+{
+    Packet pkt;
+    ResponseFrame rsp;
+    if (!makeGetU16(pkt, id, Address::PROTOCOL_VERSION) ||
+        !sendAndReceive(pkt, rsp) ||
+        !checkRsp(rsp, id, Address::PROTOCOL_VERSION, 2))
+        return false;
+
+    outMajor = rsp.data[0];
+    outMinor = rsp.data[1];
+    return true;
+}
+
 bool WooDrive::setMotorType(uint8_t id, uint8_t value)
 {
     Packet pkt;
