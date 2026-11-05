@@ -24,8 +24,9 @@ static const uint8_t TARGET_ID = 1;
 // =========================================================
 // 이 예제는 "속도제어" 기준 예제
 // mainTarget : 목표 속도값 (항상 양수)
-// subTarget  : 등가속 구간에서의 최대 전류 값 (내부적으로 전류/토크 = 가속도에 비례)
-//              값이 클수록 가속이 빠르고, 작을수록 부드럽게 가속됨
+// subTarget  : 최대 가속도 [rpm/s] (펌웨어 V1.1.1 이상, 0.01 rpm/s 단위)
+//              전류 제한이 아님. 값이 클수록 가속이 빠르고, 작을수록 부드럽게 가속됨
+//              (펌웨어 V1.1.0 이하는 예전 단위라 getFirmwareVersion()으로 확인)
 // direction  : 0 = 원점, 1 = 정방향, 2 = 역방향
 
 static const uint16_t ACCEL_TIME_MS = 1000; // 가속 시간
@@ -35,8 +36,8 @@ static const uint16_t DECEL_TIME_MS = 1000; // 감속 시간
 static const uint8_t MOTION_MODE = 116; // 속도-전류[절대] 제어
 // static const uint8_t MOTION_MODE = 117; // 속도-전류[상대] 제어
 
-// 목표 전류
-static const float SUB_TARGET = 10.0f; //전류 10A (가속도에 비례)
+// 최대 가속도 [rpm/s] (펌웨어 V1.1.1 이상)
+static const float SUB_TARGET = 500.0f; //최대 가속도 500 rpm/s
 
 // 테스트용 목표 속도 (항상 양수)
 static const float MAIN_TARGET_RPM = 100.0f; //속도 100RPM

@@ -14,7 +14,8 @@ static const uint16_t DECEL_TIME_MS = 1000;
 static const uint8_t MOTION_MODE = 116;
 // static const uint8_t MOTION_MODE = 117;
 
-static const float SUB_TARGET = 10.0f;
+// Max acceleration in rpm/s (firmware >= 1.1.1; NOT a current limit)
+static const float SUB_TARGET = 500.0f;
 static const float MAIN_TARGET_RPM = 100.0f;
 
 static const uint8_t DIR_ZERO = 0;
