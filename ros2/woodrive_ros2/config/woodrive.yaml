@@ -7,6 +7,6 @@ woodrive:
     accel_ms: 1000
     decel_ms: 1000
     motion_mode: 116
-    sub_target: 10.0
+    sub_target: 500.0      # mode 116 (0x74): max acceleration [rpm/s], FW >= 1.1.1
     command_timeout_sec: 0.5
     auto_setup_pole_pairs: 4

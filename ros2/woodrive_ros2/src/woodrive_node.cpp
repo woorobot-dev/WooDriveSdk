@@ -48,7 +48,7 @@ public:
           accelMs_(static_cast<uint16_t>(declare_parameter<int>("accel_ms", 1000))),
           decelMs_(static_cast<uint16_t>(declare_parameter<int>("decel_ms", 1000))),
           speedMotionMode_(static_cast<uint8_t>(declare_parameter<int>("motion_mode", 116))),
-          subTarget_(static_cast<float>(declare_parameter<double>("sub_target", 10.0))),
+          subTarget_(static_cast<float>(declare_parameter<double>("sub_target", 500.0))),
           commandTimeout_(declare_parameter<double>("command_timeout_sec", 0.5)),
           defaultPolePairs_(static_cast<uint8_t>(declare_parameter<int>("auto_setup_pole_pairs", 4))),
           serial_(port_.c_str(), baudrate_),

@@ -87,16 +87,16 @@ public:
       rightId_(static_cast<uint8_t>(declare_parameter<int>("right_id", 2))),
       leftInvert_(declare_parameter<bool>("left_invert", false)),
       rightInvert_(declare_parameter<bool>("right_invert", false)),
-      // 116 (0x74) = Vel Curr Abs: current-limited absolute velocity target
+      // 116 (0x74) = Vel Curr Abs: absolute velocity target
       // -- the same default speed_node.cpp / woodrive_node.cpp use. Not in
       // the task's minimum config list, but setMotorMotionAllSigned()
       // structurally requires a mode; this is the sane default for "spin
       // this wheel at N rpm".
       motionMode_(static_cast<uint8_t>(declare_parameter<int>("motion_mode", 116))),
-      // Current limit (A) for that mode -- also structurally required,
-      // not in the task's list. Conservative default; raise via parameter
-      // once real load characteristics are known.
-      subTarget_(static_cast<float>(declare_parameter<double>("sub_target", 5.0))),
+      // Max acceleration [rpm/s] for that mode on firmware >= 1.1.1 --
+      // also structurally required, not in the task's list. Lower it via
+      // parameter for a gentler ramp.
+      subTarget_(static_cast<float>(declare_parameter<double>("sub_target", 500.0))),
       accelMs_(static_cast<uint16_t>(declare_parameter<int>("accel_ms", 500))),
       decelMs_(static_cast<uint16_t>(declare_parameter<int>("decel_ms", 500))),
       maxRpm_(static_cast<float>(declare_parameter<double>("max_rpm", 100.0))),
@@ -157,7 +157,7 @@ public:
 
         RCLCPP_INFO(get_logger(),
                     "dual_motor_node ready -- left id=%u (invert=%s) right id=%u (invert=%s) "
-                    "port=%s baud=%d mode=%u current_limit=%.1fA max_rpm=%.1f timeout=%.0fms",
+                    "port=%s baud=%d mode=%u sub_target=%.1f max_rpm=%.1f timeout=%.0fms",
                     leftId_, leftInvert_ ? "true" : "false", rightId_, rightInvert_ ? "true" : "false",
                     port_.c_str(), baudrate_, motionMode_, subTarget_, maxRpm_, commandTimeoutSec_ * 1000.0);
     }
@@ -259,7 +259,7 @@ private:
                     wheel.enabled = *enableCmd;
                 }
             }
-            // setMotorMotionAllSigned() sets accel/decel/mode/current-limit
+            // setMotorMotionAllSigned() sets accel/decel/mode/sub-target
             // and the signed target in one call -- unlike the bare
             // setMotorMainTargetSigned() this file used to call, which only
             // ever set the target/direction and silently relied on

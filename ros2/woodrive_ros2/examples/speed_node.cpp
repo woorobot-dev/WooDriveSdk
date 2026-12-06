@@ -20,10 +20,11 @@ namespace {
 
 constexpr uint16_t kAccelMs = 1000;
 constexpr uint16_t kDecelMs = 1000;
-// 116 (0x74) = "Vel Curr Abs": absolute velocity target, current-limited by
-// kSubTarget. See core/WooDriveSdk.h / the protocol doc's motion mode table.
+// 116 (0x74) = "Vel Curr Abs": absolute velocity target. kSubTarget is the
+// max acceleration [rpm/s] on firmware >= 1.1.1 (see getFirmwareVersion()).
+// See core/WooDriveSdk.h / the protocol doc's motion mode table.
 constexpr uint8_t kMotionMode = 116;
-constexpr float kSubTarget = 10.0f;    // max current (A)
+constexpr float kSubTarget = 500.0f;   // max acceleration [rpm/s]
 constexpr float kMainTargetRpm = 100.0f;
 constexpr auto kRunMonitorDuration = 5s;
 

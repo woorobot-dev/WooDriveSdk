@@ -19,10 +19,10 @@ dual_motor_node:
     right_invert: false
 
     # ----- Default control mode -----
-    # 116 (0x74) = Vel Curr Abs: current-limited absolute velocity target.
+    # 116 (0x74) = Vel Curr Abs: absolute velocity target.
     # See core/WooDriveSdk.h / the protocol doc's motion mode table.
     motion_mode: 116
-    sub_target: 5.0               # current limit (A) for that mode
+    sub_target: 500.0             # max acceleration [rpm/s] (FW >= 1.1.1)
     accel_ms: 500
     decel_ms: 500
 

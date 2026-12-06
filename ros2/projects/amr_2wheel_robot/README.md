@@ -56,7 +56,7 @@ Also set the bus to **1,000,000 bps** on both controllers (not the SDK's
 | `left_id` / `right_id` | `1` / `2` | Protocol ID wired as left / right |
 | `left_invert` / `right_invert` | `false` | Flip if that wheel is mechanically mounted mirrored (keeps positive = forward consistent) |
 | `motion_mode` | `116` (Vel Curr Abs) | Default control mode -- velocity target with an acceleration cap |
-| `sub_target` | `5.0` | Firmware >= 1.1.1: **max acceleration in rpm/s** (not a current limit, so `5.0` is a very slow 5 rpm/s ramp cap -- raise it, e.g. 500). Firmware <= 1.1.0: legacy value, see `getFirmwareVersion()` |
+| `sub_target` | `500.0` | Firmware >= 1.1.1: **max acceleration in rpm/s** (not a current limit). Lower it for a gentler ramp. Firmware <= 1.1.0: legacy value, see `getFirmwareVersion()` |
 | `accel_ms` / `decel_ms` | `500` / `500` | Ramp time |
 | `max_rpm` | `100.0` | Hard clamp -- any commanded rpm outside +/-this is clipped |
 | `command_timeout_ms` | `500` | No `target_rpm` refresh within this window -> that wheel goes to 0 rpm |
