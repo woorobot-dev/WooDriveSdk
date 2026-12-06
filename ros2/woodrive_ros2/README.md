@@ -116,11 +116,12 @@ V/R and back-EMF. Use it deliberately, with a conservative `main_target`
 and `accel_ms`, and watch `~/status`/`~/fault` while doing it.
 
 ```bash
-# Vel Time Abs (0x78 / 120): reach 50 rpm within 3000ms, current-limited to 10A
+# Vel Time Abs (0x78 / 120): reach 50 rpm, whole move takes 3000 ms
+# (Time modes: sub_target x 100 = total time in ms, at least accel+decel)
 ros2 service call /woodrive/motion_command woodrive_ros2/srv/MotionCommand \
-  '{accel_ms: 1000, decel_ms: 1000, motion_mode: 120, sub_target: 10.0, main_target: 50.0, direction: 1}'
+  '{accel_ms: 1000, decel_ms: 1000, motion_mode: 120, sub_target: 30.0, main_target: 50.0, direction: 1}'
 
-# Curr Volt Abs (0x34 / 52): reach 2A current, voltage-limited to 24V
+# Curr Volt Abs (0x34 / 52): reach 2 A, current slope capped at 24 A/s
 ros2 service call /woodrive/motion_command woodrive_ros2/srv/MotionCommand \
   '{accel_ms: 500, decel_ms: 500, motion_mode: 52, sub_target: 24.0, main_target: 2.0, direction: 1}'
 ```

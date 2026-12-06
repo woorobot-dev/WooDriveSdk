@@ -26,10 +26,13 @@ uint8 motion_mode      # See core/WooDriveSdk.h Address::MOTOR_MOTION_MODE /
                         # Current family:  0x30,0x31,0x34,0x35,0x38,0x39,0x3C,0x3D
                         # Velocity family: 0x70,0x71,0x74,0x75,0x78,0x79,0x7C,0x7D
                         # Position family: 0xF0,0xF1,0xF4,0xF5,0xF8,0xF9,0xFC,0xFD
-float32 sub_target      # limiting/secondary value (meaning depends on mode:
-                        # current for Vel Curr*, velocity for Pos Vel*,
-                        # voltage for Curr Volt*, time_ms for *Time*, unused
-                        # for plain Target/Snap modes)
+float32 sub_target      # meaning depends on mode (FW >= 1.1.1, sent x100):
+                        #   Vel Curr* (0x74/0x75): max acceleration [rpm/s]
+                        #   Pos Vel*  (0xF4/0xF5): max velocity [rpm]
+                        #   Curr Volt* (0x34/0x35): max current slope [A/s]
+                        #   Volt Snap* (0x14/0x15): max voltage slope [V/s]
+                        #   *Time* (0x_8/9/C/D): total time, x100 = ms
+                        #   plain Target (0x_0/0x_1): unused
 float32 main_target     # always magnitude only (>= 0); sign comes from direction
 uint8 direction         # 0=DIR_ZERO (decel-to-stop / home), 1=CCW/+, 2=CW/-
 ---

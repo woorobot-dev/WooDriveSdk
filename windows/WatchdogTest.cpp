@@ -21,7 +21,7 @@ int main()
         !drive.getFault(kId, fault) || fault != 0) return 2;
     if (!drive.setCommunicationWatchdog(kId, 500) ||
         !drive.setMotorBrake(kId, 1) || !drive.setMotorEnable(kId, 1) ||
-        !drive.setMotorMotionAll(kId, 1000, 1000, 0x74, 2.0f, 20.0f, 1)) return 3;
+        !drive.setMotorMotionAll(kId, 1000, 1000, 0x74, 500.0f, 20.0f, 1)) return 3;
 
     std::cout << "WATCHDOG silence begins\n" << std::flush;
     std::this_thread::sleep_for(std::chrono::seconds(2));

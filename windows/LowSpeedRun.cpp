@@ -12,7 +12,7 @@ constexpr uint8_t kTargetId = 1;
 constexpr uint16_t kAccelMs = 1000;
 constexpr uint16_t kDecelMs = 1000;
 constexpr uint8_t kMotionMode = 116;
-constexpr float kSubTarget = 10.0f;
+constexpr float kSubTarget = 500.0f;  // max acceleration [rpm/s], FW >= 1.1.1
 constexpr float kTargetRpm = 20.0f;
 constexpr uint8_t kStopDirection = 0;
 

@@ -61,7 +61,7 @@ constexpr uint16_t kDefaultDecelMs = 500;
 constexpr float kDefaultSubTarget = 500.0f;
 constexpr float kStandstillRpm = 0.5f;  // |rpm| below this counts as stopped
 
-// 116 (0x74) = "Vel Curr Abs": current-limited absolute velocity target --
+// 116 (0x74) = "Vel Curr Abs": absolute velocity target --
 // same default used by woodrive_ros2/examples/speed_node.cpp and
 // amr_2wheel_robot/dual_motor_node.cpp. See core/WooDriveSdk.h / the
 // protocol doc's motion mode table for the full set.

@@ -21,11 +21,11 @@ bool command(WooDrive& drive, float rpm, uint8_t direction)
     uint8_t runMode = 0;
     if (!drive.getRunMode(kTargetId, runMode)) return false;
     if ((runMode & 0xF0) != 0x10) {
-        return drive.setMotorMotionAll(kTargetId, 1000, 1000, 116, 10.0f, rpm, direction);
+        return drive.setMotorMotionAll(kTargetId, 1000, 1000, 116, 500.0f, rpm, direction);
     }
     if (!drive.setRunMode(kTargetId, 0x10)) return false;
     sleepMs(50);
-    return drive.setMotorMotionAll(kTargetId, 1000, 1000, 116, 10.0f, rpm, direction) &&
+    return drive.setMotorMotionAll(kTargetId, 1000, 1000, 116, 500.0f, rpm, direction) &&
            drive.setRunMode(kTargetId, 0x11);
 }
 

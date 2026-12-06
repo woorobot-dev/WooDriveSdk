@@ -36,7 +36,7 @@ int main()
     for (int leg = 1; leg <= 6; ++leg) {
         const uint8_t direction = leg % 2 ? 1 : 2;
         const float signedTarget = direction == 1 ? 20.0f : -20.0f;
-        if (!drive.setMotorMotionAll(kId, 1000, 1000, 0x74, 2.0f, 20.0f, direction)) {
+        if (!drive.setMotorMotionAll(kId, 1000, 1000, 0x74, 500.0f, 20.0f, direction)) {
             safeStop(drive);
             return 3;
         }
